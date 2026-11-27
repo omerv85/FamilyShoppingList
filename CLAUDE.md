@@ -22,6 +22,15 @@ There are no automated tests yet. Check API changes against `npm run dev` with a
 script using `fetch` (send an `Origin: http://localhost:5173` header on POST/PATCH/DELETE, see below).
 To act as a signed-in user locally, insert a `users` row and a `sessions` row whose `token_hash`
 is the SHA-256 hex of a made-up token, then send `Cookie: sid=<token>`. Delete the test rows afterwards.
+Give test sessions an `expires_at` more than 30 days ahead; otherwise the server renews them and
+re-sets the cookie as HttpOnly, which page scripts can't overwrite when switching test users.
+
+### Routes
+`/` list, `/family`, `/profile`, `/join/<token>`. `src/router.ts` is a shared History-API store
+(`usePath`, `navigate`, `goBack`). `App.tsx` handles `/join/*` before the family check, so a
+signed-out visitor keeps the invite URL through sign-in. API: `worker/family.ts` has
+`/api/family/invite` (GET/POST/DELETE, admin only), `PATCH /api/family/me`, and
+`/api/invites/:token` (preview) + `/api/invites/:token/join`.
 
 ### Client state (`src/useFamilyList.ts`)
 The list hook applies each change locally first, then sends it to `POST /api/list/ops` through a
@@ -83,9 +92,8 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
 1. ✅ Setup: Vite/React, Worker, D1 schema, first deploy
 2. ✅ Google sign-in, sessions, `/api/me`, start-screen routing, start a family
 3. ✅ The list: add, tick into cart, filter, Empty cart, undo/redo, 5-second polling of `families.version`
-   (Family screen shows members + Sign out; Profile screen is a placeholder)
-4. ⬜ Invites (create/share/join) and profile (name & color)
-5. ⬜ Family screen: remove member, leave, admin hand-over, revoke link
+4. ✅ Invites (create, WhatsApp share, copy, revoke – admin only), join via `/join/<token>`, profile (name & color)
+5. ⬜ Family screen: remove member, leave (admin hand-over is automatic: earliest joined)
 6. ⬜ PWA install (manifest, icons, service worker), polish, real-phone testing
 
 ## Gotchas

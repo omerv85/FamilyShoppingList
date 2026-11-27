@@ -1,4 +1,5 @@
 import type { ListState, MyFamily } from "../../shared/api";
+import { InvitePanel } from "../components/InvitePanel";
 import { MemberBadge } from "../components/MemberBadge";
 import { ChevronLeftIcon, SignOutIcon } from "../icons";
 
@@ -18,6 +19,8 @@ export function FamilyScreen({ family, myId, state, onBack, onOpenProfile, onSig
   const members = (state?.members ?? []).filter((m) => !m.left);
   // You first, then everyone else in join order.
   const ordered = [...members.filter((m) => m.userId === myId), ...members.filter((m) => m.userId !== myId)];
+  // Use the live list state (admin can change when someone leaves); fall back to /api/me.
+  const amAdmin = members.find((m) => m.userId === myId)?.isAdmin ?? family.isAdmin;
 
   return (
     <main className="screen sub-screen">
@@ -51,8 +54,9 @@ export function FamilyScreen({ family, myId, state, onBack, onOpenProfile, onSig
             </li>
           ))}
         </ul>
-        <p className="muted small group-note">Inviting family members is coming in the next update.</p>
       </section>
+
+      {amAdmin && <InvitePanel familyName={family.name} />}
 
       <section className="group">
         <h2 className="section-label">This phone</h2>

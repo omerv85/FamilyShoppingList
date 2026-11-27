@@ -62,6 +62,30 @@ export type ItemOp =
   | { op: "upsert"; id: string; name: string; done: boolean; addedBy?: string; createdAt?: number }
   | { op: "delete"; id: string };
 
+// ---------- Invites & profile ----------
+
+// GET/POST /api/family/invite (admin only). Share URL is `${origin}/join/${token}`.
+export type InviteInfo = { token: string; expiresAt: number };
+export type InviteResponse = { invite: InviteInfo | null };
+
+// GET /api/invites/:token – what the Join screen shows. 404 { error: "invalid_invite" } if
+// the link was revoked, expired or never existed.
+export type InvitePreview = {
+  familyName: string;
+  invitedBy: string | null;
+  members: { displayName: string; color: ColorKey }[];
+  itemCount: number;
+  suggestedName: string;
+  // can_join | already a member of this family | in a different family (must leave it first)
+  status: "can_join" | "already_member" | "in_other_family";
+  otherFamilyName: string | null;
+};
+
+// POST /api/invites/:token/join and PATCH /api/family/me
+export type ProfileInput = { displayName: string; color: ColorKey };
+
+export const INVITE_TTL_DAYS = 7;
+
 // Length limits, checked on both sides.
 export const MAX_FAMILY_NAME = 40;
 export const MAX_DISPLAY_NAME = 24;

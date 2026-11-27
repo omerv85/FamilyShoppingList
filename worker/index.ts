@@ -3,6 +3,7 @@ import type { ConfigResponse, MeResponse, MyFamily } from "../shared/api";
 import { MAX_DISPLAY_NAME, MAX_FAMILY_NAME } from "../shared/api";
 import type { ColorKey } from "../shared/palette";
 import { verifyGoogleIdToken } from "./google";
+import { familyRoutes, inviteRoutes } from "./family";
 import { listRoutes } from "./list";
 import { createSession, endSession, requireUser } from "./session";
 import type { AppEnv } from "./types";
@@ -138,6 +139,11 @@ app.post("/families", requireUser, async (c) => {
 // ---------- The list ----------
 
 app.route("/list", listRoutes);
+
+// ---------- Family, invites, profile ----------
+
+app.route("/family", familyRoutes);
+app.route("/invites", inviteRoutes);
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 

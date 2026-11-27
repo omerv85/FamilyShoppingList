@@ -4,7 +4,7 @@ import { PALETTE } from "../../shared/palette";
 import { api } from "../api";
 import { loadGoogleId } from "../google";
 
-export function SignInScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+export function SignInScreen({ onSignedIn, hasInvite }: { onSignedIn: () => Promise<void>; hasInvite: boolean }) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,7 +87,11 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }
             {error}
           </p>
         )}
-        <p className="hint">Got an invite link? Open it on this phone and you’ll join your family right after signing in.</p>
+        <p className="hint">
+          {hasInvite
+            ? "You’ve been invited to a family list. Sign in to join it."
+            : "Got an invite link? Open it on this phone and you’ll join your family right after signing in."}
+        </p>
       </div>
     </main>
   );

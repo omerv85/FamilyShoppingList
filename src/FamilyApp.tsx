@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { MeResponse, MyFamily } from "../shared/api";
-import { usePath } from "./router";
+import { goBack, navigate, usePath } from "./router";
 import { FamilyScreen } from "./screens/FamilyScreen";
 import { ListScreen } from "./screens/ListScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
@@ -10,14 +10,14 @@ type Props = {
   me: MeResponse;
   family: MyFamily;
   onSignOut: () => void;
-  onLostFamily: () => void; // removed from the family or signed out elsewhere: re-check /api/me
+  onMeChanged: () => void; // re-check /api/me (removed from the family, profile changed, …)
 };
 
-// Everything a family member sees. The list state (and undo history) lives here,
-// so it survives moving between the list, family and profile screens.
-export function FamilyApp({ me, family, onSignOut, onLostFamily }: Props) {
-  const { path, navigate, goBack } = usePath();
-  const list = useFamilyList(me.user.id, onLostFamily);
+// Everything a family member sees. The list state, undo history and filter live here,
+// so they survive moving between the list, family and profile screens.
+export function FamilyApp({ me, family, onSignOut, onMeChanged }: Props) {
+  const path = usePath();
+  const list = useFamilyList(me.user.id, onMeChanged);
   const [filter, setFilter] = useState("all");
   const myId = me.user.id;
 
@@ -34,7 +34,19 @@ export function FamilyApp({ me, family, onSignOut, onLostFamily }: Props) {
     );
   }
   if (path === "/profile") {
-    return <ProfileScreen family={family} myId={myId} state={list.state} onBack={() => goBack("/")} />;
+    return (
+      <ProfileScreen
+        family={family}
+        myId={myId}
+        state={list.state}
+        onBack={() => goBack("/")}
+        onSaved={() => {
+          void list.refresh(true);
+          onMeChanged();
+          goBack("/");
+        }}
+      />
+    );
   }
   return (
     <ListScreen
