@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-shopping-list",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "observability": { "enabled": true },
+
+  // The React app (built by Vite) is served as static assets.
+  // Unknown paths fall back to index.html so client-side routes work,
+  // while /api/* always reaches the Worker.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "family-shopping-list",
+      // Replace with the id printed by `npx wrangler d1 create family-shopping-list`
+      // before the first deploy. Local development works with this placeholder.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "vars": {
+    // OAuth 2.0 Web client ID from Google Cloud Console (public, not a secret).
+    "GOOGLE_CLIENT_ID": ""
+  }
+}

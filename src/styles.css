@@ -1,0 +1,85 @@
+/* Design tokens from the look & feel mockup. */
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-muted: #efede7;
+  --ink: #1c1b18;
+  --ink-2: #3d3a34;
+  --muted: #6b675e;
+  --line: #eeebe4;
+  --border: #ddd8cd;
+  --danger: #b42318;
+  --radius-card: 18px;
+  --font-body: Inter, Heebo, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", Inter, Heebo, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 72px) 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.status {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: 15px;
+  color: var(--ink-2);
+}
