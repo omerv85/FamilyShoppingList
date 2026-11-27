@@ -69,7 +69,7 @@ export function InvitePanel({ familyName }: { familyName: string }) {
         <div className="card-list invite-card">
           <div className="invite-buttons">
             <a
-              className="btn btn-primary"
+              className="btn btn-whatsapp"
               href={`https://wa.me/?text=${encodeURIComponent(
                 `Join our family shopping list "${familyName}": ${inviteUrl(invite.token)}`,
               )}`}

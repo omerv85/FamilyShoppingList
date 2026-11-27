@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ConfigResponse } from "../../shared/api";
 import { PALETTE } from "../../shared/palette";
 import { api } from "../api";
+import { CartMark } from "../components/CartMark";
 import { loadGoogleId } from "../google";
 
 export function SignInScreen({ onSignedIn, hasInvite }: { onSignedIn: () => Promise<void>; hasInvite: boolean }) {
@@ -55,14 +56,7 @@ export function SignInScreen({ onSignedIn, hasInvite }: { onSignedIn: () => Prom
       <div className="brand">
         <div className="brand-row">
           <span className="brand-mark" aria-hidden="true">
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 7l1.6 1.6L8.5 5.7" />
-              <path d="M11.5 7H20" />
-              <path d="M4 13l1.6 1.6 2.9-2.9" />
-              <path d="M11.5 13H20" />
-              <path d="M5 19h1" />
-              <path d="M11.5 19H20" />
-            </svg>
+            <CartMark size={34} />
           </span>
           <span className="dots" aria-hidden="true">
             {[PALETTE.orange, PALETTE.blue, PALETTE.teal, PALETTE.purple].map((c) => (

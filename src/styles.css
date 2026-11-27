@@ -1372,3 +1372,13 @@ input {
 .list-tip svg {
   vertical-align: -2px;
 }
+
+/* WhatsApp's brand green. Dark text keeps it readable (white on this green is too faint). */
+.btn-whatsapp {
+  background: #25d366;
+  color: #0b2e17;
+}
+
+.btn-whatsapp:active {
+  background: #1fbe5b;
+}

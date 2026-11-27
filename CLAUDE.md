@@ -86,7 +86,10 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
 - List rows are compact (44 px). Items are added from an "Add an item…" row that is the last row of
   "In the list" (no fixed bottom bar), so new items appear at the bottom, just above it.
 - Installable PWA: `public/manifest.webmanifest`, `public/sw.js` (network-first pages, cached
-  hashed `/assets/`, never caches `/api`), icons from `node scripts/make-icons.mjs`.
+  hashed `/assets/`, never caches `/api`). App icon = white wire shopping cart on ink; icons and the
+  link-preview image `public/og-image.png` come from `node scripts/make-icons.mjs` (the same cart is
+  `src/components/CartMark.tsx` and `public/icon.svg`). `index.html` has Open Graph tags; `og:image`
+  is an absolute URL to the workers.dev domain – update it if the domain changes.
   A dismissible "Install the app" popup (hidden 30 days after "Not now") shows in a browser tab
   when installing is possible; iOS gets Share → Add to Home Screen instructions.
 - Undo/Redo (icon buttons) live in client memory only, for recent edits; never stored in the DB.
