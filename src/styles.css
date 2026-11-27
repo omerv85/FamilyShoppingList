@@ -494,7 +494,7 @@ input {
 
 .list-main {
   flex: 1;
-  padding: 4px 16px calc(env(safe-area-inset-bottom) + 112px);
+  padding: 4px 16px calc(env(safe-area-inset-bottom) + 40px);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -639,7 +639,7 @@ input {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 92px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
   z-index: 10;
   width: calc(100% - 32px);
   max-width: 448px;
@@ -648,68 +648,6 @@ input {
   background: var(--ink);
   color: #fff;
   font-size: 14px;
-}
-
-.add-bar {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0;
-  z-index: 6;
-  width: 100%;
-  max-width: 480px;
-  margin: 0;
-  padding: 12px 16px calc(env(safe-area-inset-bottom) + 14px);
-  background: var(--bg);
-  border-top: 1px solid #e6e2d9;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.add-field {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-
-.add-field:focus-within {
-  border-color: var(--ink);
-}
-
-.add-field input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font-size: 16px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.add-field input::placeholder {
-  color: #8a857a;
-}
-
-.add-button {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--ink);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
 }
 
 /* ---------- Family & profile ---------- */
@@ -1324,7 +1262,7 @@ input {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 90px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
   z-index: 10;
   width: calc(100% - 24px);
   max-width: 456px;
@@ -1374,4 +1312,63 @@ input {
   padding: 8px 16px;
   font-size: 15px;
   color: var(--ink-2);
+}
+
+/* ---------- Add row (last row of "In the list") ---------- */
+
+.add-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 4px 4px 14px;
+}
+
+.add-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px dashed var(--check);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.add-row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.add-row input::placeholder {
+  color: #8a857a;
+  font-weight: 400;
+}
+
+.add-row:focus-within .add-icon {
+  border-style: solid;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.list-note {
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.list-tip svg {
+  vertical-align: -2px;
 }

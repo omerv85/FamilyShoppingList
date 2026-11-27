@@ -153,18 +153,19 @@ listRoutes.post("/ops", async (c) => {
     const addedBy = op.addedBy && everMembers.has(op.addedBy) ? op.addedBy : userId;
     const createdAt = op.createdAt && op.createdAt <= now ? op.createdAt : now;
     // On conflict only update rows of this family, so an id from another family can't be touched.
-    // A new item without a position goes to the top (newest = smallest position).
+    // A new item without a position goes to the bottom of the list.
     return db
       .prepare(
         `INSERT INTO items (id, family_id, name, done, added_by, updated_by, created_at, updated_at, position)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+                 COALESCE(?9, (SELECT COALESCE(MAX(position), 0) + 1 FROM items WHERE family_id = ?2)))
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, done = excluded.done,
            updated_by = excluded.updated_by, updated_at = excluded.updated_at,
            position = COALESCE(?10, items.position)
          WHERE items.family_id = excluded.family_id`,
       )
-      .bind(op.id, familyId, op.name, op.done ? 1 : 0, addedBy, userId, createdAt, now, op.position ?? -now, op.position ?? null);
+      .bind(op.id, familyId, op.name, op.done ? 1 : 0, addedBy, userId, createdAt, now, op.position ?? null, op.position ?? null);
   });
   statements.push(db.prepare("UPDATE families SET version = version + 1 WHERE id = ?").bind(familyId));
   await db.batch(statements);

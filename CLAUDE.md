@@ -74,7 +74,7 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
   Item ids are generated on the client so undo can re-insert the same item.
 - Invites: at most one per family (`family_id UNIQUE`); revoking deletes the row.
 - Item order: `items.position` (REAL, lower = higher up; fractional so a drag inserts between
-  neighbours). New items get `min(position) - 1` (top). The `move` op changes only `position`
+  neighbours). New items get `max(position) + 1` (bottom, where the "Add an item…" row is). The `move` op changes only `position`
   and does **not** touch `updated_by` – reordering isn't shown as a change.
 
 ## Product rules (agreed with the owner)
@@ -83,7 +83,8 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
 - Checked items move to "In the cart"; tapping a cart item returns it. "Empty cart" deletes cart items.
 - Press and hold an item (500 ms) to edit its text inline or delete it; drag the ⠿ grip to reorder
   "In the list" (cart is ordered by last change). All of these are undoable.
-- List rows are compact (44 px) so ~13 items fit on a phone screen.
+- List rows are compact (44 px). Items are added from an "Add an item…" row that is the last row of
+  "In the list" (no fixed bottom bar), so new items appear at the bottom, just above it.
 - Installable PWA: `public/manifest.webmanifest`, `public/sw.js` (network-first pages, cached
   hashed `/assets/`, never caches `/api`), icons from `node scripts/make-icons.mjs`.
   A dismissible "Install the app" popup (hidden 30 days after "Not now") shows in a browser tab

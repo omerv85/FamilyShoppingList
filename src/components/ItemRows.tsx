@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import type { Item, Member } from "../../shared/api";
 import { MAX_ITEM_NAME } from "../../shared/api";
 import { CheckIcon, GripIcon, TrashIcon } from "../icons";
@@ -166,6 +173,7 @@ type ListProps = {
   onDelete: (item: Item) => void;
   onMove?: (item: Item, position: number) => void; // omit to disable dragging (cart)
   className?: string;
+  footer?: ReactNode; // extra last row (the "Add an item…" row)
 };
 
 type DragState = { id: string; from: number; over: number; dy: number; height: number };
@@ -181,7 +189,18 @@ type DragTrack = {
 };
 
 // A list of item rows. With `onMove`, each row gets a grip handle to drag it to a new place.
-export function ItemList({ items, members, editingId, setEditingId, onToggle, onRename, onDelete, onMove, className = "" }: ListProps) {
+export function ItemList({
+  items,
+  members,
+  editingId,
+  setEditingId,
+  onToggle,
+  onRename,
+  onDelete,
+  onMove,
+  className = "",
+  footer,
+}: ListProps) {
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const track = useRef<DragTrack | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -323,6 +342,7 @@ export function ItemList({ items, members, editingId, setEditingId, onToggle, on
           )}
         </li>
       ))}
+      {footer && <li className="row footer-row">{footer}</li>}
     </ul>
   );
 }

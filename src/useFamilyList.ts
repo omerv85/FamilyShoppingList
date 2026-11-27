@@ -37,7 +37,7 @@ function applyOps(state: ListState, ops: ItemOp[], myId: string): ListState {
         updatedBy: myId,
         createdAt: op.createdAt ?? now,
         updatedAt: now,
-        position: op.position ?? -now,
+        position: op.position ?? Math.max(0, ...items.map((i) => i.position)) + 1,
       };
       items = [created, ...items];
     }
@@ -163,10 +163,10 @@ export function useFamilyList(myId: string, onLostFamily: () => void) {
   const addItem = useCallback(
     (name: string) => {
       const id = crypto.randomUUID();
-      // New items go to the top of the list.
+      // New items go to the bottom of the list (where the "Add an item…" row is).
       const items = stateRef.current?.items ?? [];
-      const top = items.length ? Math.min(...items.map((i) => i.position)) : 0;
-      const add: ItemOp = { op: "upsert", id, name, done: false, addedBy: myId, createdAt: Date.now(), position: top - 1 };
+      const bottom = items.length ? Math.max(...items.map((i) => i.position)) : 0;
+      const add: ItemOp = { op: "upsert", id, name, done: false, addedBy: myId, createdAt: Date.now(), position: bottom + 1 };
       perform({ forward: [add], backward: [{ op: "delete", id }] });
     },
     [myId, perform],

@@ -9,6 +9,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   FunnelIcon,
+  GripIcon,
   PeopleIcon,
   PlusIcon,
   RedoIcon,
@@ -53,6 +54,8 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
     list.addItem(name);
     setDraft("");
     inputRef.current?.focus();
+    // The new item lands just above this row; keep the row in view for the next one.
+    requestAnimationFrame(() => inputRef.current?.scrollIntoView({ block: "nearest" }));
   }
 
   return (
@@ -145,31 +148,55 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
           <p className="muted center-text">{list.error ?? "Loading…"}</p>
         ) : (
           <>
-            {toGet.length > 0 ? (
-              <>
-                <ItemList
-                  items={toGet}
-                  members={members}
-                  editingId={editingId}
-                  setEditingId={setEditingId}
-                  onToggle={list.toggleItem}
-                  onRename={list.renameItem}
-                  onDelete={list.deleteItem}
-                  onMove={list.moveItem}
-                />
-                <p className="list-tip">Press and hold an item to edit or delete it. Drag ⠿ to reorder.</p>
-              </>
-            ) : (
-              <div className="empty-card">
-                <p className="empty-title">{items.length === 0 ? "The list is empty" : "All done"}</p>
-                <p className="muted">
-                  {items.length === 0
-                    ? "Add the first item below."
-                    : filterMember
-                      ? `Nothing left that ${filterMember.displayName} added.`
-                      : "Nothing left to get."}
-                </p>
-              </div>
+            {toGet.length === 0 && items.length > 0 && (
+              <p className="list-note">
+                {filterMember ? `Nothing left that ${filterMember.displayName} added.` : "All done. Nothing left to get."}
+              </p>
+            )}
+            <ItemList
+              items={toGet}
+              members={members}
+              editingId={editingId}
+              setEditingId={setEditingId}
+              onToggle={list.toggleItem}
+              onRename={list.renameItem}
+              onDelete={list.deleteItem}
+              onMove={list.moveItem}
+              footer={
+                <form className="add-row" onSubmit={submit}>
+                  <span className="add-icon" aria-hidden="true">
+                    <PlusIcon size={16} strokeWidth={2.5} />
+                  </span>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    dir="auto"
+                    value={draft}
+                    maxLength={MAX_ITEM_NAME}
+                    placeholder="Add an item…"
+                    aria-label="Add an item to the list"
+                    enterKeyHint="done"
+                    autoComplete="off"
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                  {draft.trim() && (
+                    <button
+                      type="submit"
+                      className="icon-button save"
+                      aria-label="Add to list"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onMouseDown={(e) => e.preventDefault()}
+                    >
+                      <CheckIcon size={20} strokeWidth={2.5} />
+                    </button>
+                  )}
+                </form>
+              }
+            />
+            {toGet.length > 0 && (
+              <p className="list-tip">
+                Press and hold an item to edit or delete it. Drag <GripIcon size={14} /> to reorder.
+              </p>
             )}
 
             {cart.length > 0 && (
@@ -205,26 +232,6 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
         <InstallPrompt />
       )}
 
-      <form className="add-bar" onSubmit={submit}>
-        <label className="add-field">
-          <span className="dot" style={{ background: myColor }} aria-hidden="true" />
-          <span className="visually-hidden">Add an item</span>
-          <input
-            ref={inputRef}
-            type="text"
-            dir="auto"
-            value={draft}
-            maxLength={MAX_ITEM_NAME}
-            placeholder="Add an item…"
-            enterKeyHint="done"
-            autoComplete="off"
-            onChange={(e) => setDraft(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="add-button" aria-label="Add to list" disabled={!state}>
-          <PlusIcon />
-        </button>
-      </form>
     </div>
   );
 }
