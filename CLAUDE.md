@@ -1,0 +1,91 @@
+# CLAUDE.md
+
+Family shopping list ("Basket", working name). One shared list per family, installed on each
+member's phone as a PWA. Members sign in with Google, join via an invite link, and every item
+shows who added it by the member's color.
+
+- Design mockup (canvas): https://claude.ai/artifact/MvEZK1UaXjw3HTA2yPycZt
+- Live: https://family-shopping-list.o-vertman.workers.dev
+
+## Commands
+
+```sh
+npm run dev                 # app + Worker + local D1 on http://localhost:5173
+npm run build               # tsc -b (app, worker, node configs) + vite build
+npm run deploy              # build + wrangler deploy
+npm run db:migrate:local    # apply migrations/ to the local D1 (.wrangler/state)
+npm run db:migrate:remote   # apply migrations/ to production D1
+npx wrangler types          # regenerate worker-configuration.d.ts after editing wrangler.jsonc
+```
+
+There are no automated tests yet. Check API changes with curl against `npm run dev`
+(send an `Origin: http://localhost:5173` header on POST/PATCH/DELETE, see below).
+
+## Architecture
+
+- `src/` – React 19 + TypeScript app (Vite). `App.tsx` picks the screen from `GET /api/me`:
+  401 → Sign in, `family: null` → No family yet, otherwise → The list.
+- `worker/` – one Cloudflare Worker (Hono, routes under `/api`). It also serves the built app as
+  static assets (`assets.run_worker_first: ["/api/*"]`, SPA fallback for everything else).
+- `shared/` – code used by both: API response types and limits (`api.ts`), the 8-color palette (`palette.ts`).
+- `migrations/` – D1 (SQLite) schema. Add a new numbered file for changes; never edit an applied one.
+- `wrangler.jsonc` – Worker config, D1 binding `DB`, `GOOGLE_CLIENT_ID` var (public, not a secret).
+
+### Auth
+Google Identity Services button on the client → ID token → `POST /api/auth/google`. The Worker
+verifies it with `jose` against Google's JWKS (issuer, audience = client ID, `email_verified`),
+upserts the user by `google_sub`, and sets a 60-day `sid` cookie (HttpOnly, Secure, SameSite=Lax).
+Only the SHA-256 of the token is stored in `sessions`; it auto-extends when < 30 days remain.
+Protected routes use the `requireUser` middleware (`worker/session.ts`), which sets `c.get("user")`.
+
+Every non-GET request must carry an `Origin` header matching the host (CSRF guard in `worker/index.ts`).
+
+### Data model (see `migrations/0001_init.sql`)
+- Timestamps are Unix epoch **milliseconds**. IDs are `crypto.randomUUID()`.
+- **One family per person** – partial unique index on `memberships(user_id) WHERE left_at IS NULL`.
+- **Unique color per family** – partial unique index on `(family_id, color) WHERE left_at IS NULL`.
+  Colors are stored as palette keys (`orange`, `blue`, …), hex lives in `shared/palette.ts`.
+- **Admin = the current member with the earliest `joined_at`** (ties by `user_id`). No admin column;
+  when the admin leaves, the next-earliest member becomes admin automatically.
+- Leaving/removal sets `memberships.left_at` (row kept so their items still show a grey initial).
+- `families.version` must be incremented in the same `DB.batch()` as any change to the family's
+  items/members, so clients can poll cheaply.
+- Items: `added_by` (shown as the big circle) and `updated_by` (small overlapping circle when
+  different). The server sets `updated_by` to the requesting user on every change, undo included.
+  Item ids are generated on the client so undo can re-insert the same item.
+- Invites: at most one per family (`family_id UNIQUE`); revoking deletes the row.
+
+## Product rules (agreed with the owner)
+
+- One shopping list per family. Concurrent edits: **last write wins**, no conflict handling.
+- Checked items move to "In the cart"; tapping a cart item returns it. "Empty cart" deletes cart items.
+- Undo/Redo (icon buttons) live in client memory only, for recent edits; never stored in the DB.
+- Item text may be Hebrew: render with `dir="auto"` but keep `text-align: left`. All UI text is English.
+- No item notes (one line per item). No categories, no dark mode.
+- Names can't be empty (Save/Join/Start buttons disabled).
+- Filter ("Added by" dropdown next to "In the list · N") applies only to items not in the cart.
+- Only the admin sees the Invite panel (WhatsApp share, Copy link, Expires date, Revoke link)
+  and can remove members. Any member can edit their own name/color and leave the family.
+- Signed in but in no family → "No family yet" screen (start a list, or ask for an invite link).
+
+## Build order / status
+
+1. ✅ Setup: Vite/React, Worker, D1 schema, first deploy
+2. ✅ Google sign-in, sessions, `/api/me`, start-screen routing, start a family
+3. ⬜ The list: add, tick into cart, filter, Empty cart, undo/redo, 5-second polling of `families.version`
+4. ⬜ Invites (create/share/join) and profile (name & color)
+5. ⬜ Family screen: remove member, leave, admin hand-over, revoke link
+6. ⬜ PWA install (manifest, icons, service worker), polish, real-phone testing
+
+## Gotchas
+
+- The local D1 file is keyed by `database_id`; changing it in `wrangler.jsonc` gives you an empty
+  local DB – rerun `npm run db:migrate:local`.
+- Run npm scripts from the repo root (`C:\Users\User\Documents\FamilyShoppingList`).
+- npm 11 `allowScripts` in `package.json` whitelists the install scripts of `workerd` and `esbuild`.
+  After upgrading those packages, approve again with `npm install-scripts approve <pkg>`.
+- On Windows/Git Bash, non-ASCII text passed inline to `curl -d` gets mangled; send UTF-8 from a
+  file (`--data-binary @file.json`) when testing Hebrew.
+- The Google button's language follows the user's Google/browser language even with `locale: "en"`.
+- Google OAuth client: authorized JS origins must list `http://localhost`, `http://localhost:5173`
+  and the production URL. While the consent screen is in Testing mode, only listed test users can sign in.
