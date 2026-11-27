@@ -1,41 +1,65 @@
-import { useEffect, useState } from "react";
-import { PALETTE } from "../shared/palette";
+import { useCallback, useEffect, useState } from "react";
+import type { MeResponse } from "../shared/api";
+import { api, ApiError } from "./api";
+import { loadGoogleId } from "./google";
+import { ListScreen } from "./screens/ListScreen";
+import { NoFamilyScreen } from "./screens/NoFamilyScreen";
+import { SignInScreen } from "./screens/SignInScreen";
 
-type Health = { ok: boolean; schemaTables: number };
+type State =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "signedOut" }
+  | { kind: "signedIn"; me: MeResponse };
 
-// Step 1 placeholder: shows that the app, the Worker and the database are connected.
-// Replaced by the real screens (sign in, list, family…) in the next steps.
+// Decides which screen to show:
+//   signed out            → Sign in
+//   signed in, no family  → No family yet
+//   signed in, in family  → The list
 export function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<State>({ kind: "loading" });
 
-  useEffect(() => {
-    fetch("/api/health")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((h: Health) => setHealth(h))
-      .catch((e: Error) => setError(e.message));
+  const refresh = useCallback(async () => {
+    try {
+      const me = await api<MeResponse>("/me");
+      setState({ kind: "signedIn", me });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setState({ kind: "signedOut" });
+      else setState({ kind: "error", message: "Can't reach the server. Check your connection and try again." });
+    }
   }, []);
 
-  return (
-    <main className="screen">
-      <div className="brand">
-        <span className="dots" aria-hidden="true">
-          {[PALETTE.orange, PALETTE.blue, PALETTE.teal, PALETTE.purple].map((c) => (
-            <span key={c} style={{ background: c }} />
-          ))}
-        </span>
-        <h1>Basket</h1>
-        <p>One shopping list for the whole family.</p>
-      </div>
-      <p className="status" role="status">
-        {error
-          ? `Server not reachable (${error})`
-          : !health
-            ? "Connecting…"
-            : health.schemaTables === 6
-              ? "Server and database are ready."
-              : "Server is up, but the database tables are missing. Run the migrations."}
-      </p>
-    </main>
-  );
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const signOut = useCallback(async () => {
+    await api("/auth/logout", { method: "POST", body: {} }).catch(() => {});
+    loadGoogleId()
+      .then((g) => g.disableAutoSelect())
+      .catch(() => {});
+    setState({ kind: "signedOut" });
+  }, []);
+
+  switch (state.kind) {
+    case "loading":
+      return <div className="splash" aria-busy="true" />;
+    case "error":
+      return (
+        <main className="screen center">
+          <p className="status">{state.message}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => void refresh()}>
+            Try again
+          </button>
+        </main>
+      );
+    case "signedOut":
+      return <SignInScreen onSignedIn={refresh} />;
+    case "signedIn":
+      return state.me.family ? (
+        <ListScreen me={state.me} family={state.me.family} onSignOut={signOut} />
+      ) : (
+        <NoFamilyScreen me={state.me} onFamilyStarted={refresh} onSignOut={signOut} />
+      );
+  }
 }
