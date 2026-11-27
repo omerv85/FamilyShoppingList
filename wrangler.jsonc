@@ -19,7 +19,7 @@
       "database_name": "family-shopping-list",
       // Replace with the id printed by `npx wrangler d1 create family-shopping-list`
       // before the first deploy. Local development works with this placeholder.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "620933ac-52e7-48e3-852b-b5795d4f88d4",
       "migrations_dir": "migrations"
     }
   ],
