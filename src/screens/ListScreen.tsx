@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+
+// "  Milk   3% " and "milk 3%" count as the same item.
+const normalizeName = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 import type { Member, MyFamily } from "../../shared/api";
 import { MAX_ITEM_NAME } from "../../shared/api";
 import { PALETTE } from "../../shared/palette";
@@ -33,6 +36,36 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [dupHint, setDupHint] = useState<string | null>(null);
+  const [dupId, setDupId] = useState<string | null>(null);
+  const addRowRef = useRef<HTMLFormElement>(null);
+  const dupTimer = useRef<number | null>(null);
+  useEffect(() => () => window.clearTimeout(dupTimer.current ?? undefined), []);
+
+  function showDuplicate(id: string) {
+    // Short enough to fit beside the typed text; the matching row flashes to show which one.
+    setDupHint("Already on the list");
+    setDupId(id);
+    // Shake the add row (without re-rendering it, so the keyboard stays open) and buzz the phone.
+    addRowRef.current?.animate(
+      [
+        { transform: "translateX(0)" },
+        { transform: "translateX(-8px)" },
+        { transform: "translateX(7px)" },
+        { transform: "translateX(-5px)" },
+        { transform: "translateX(3px)" },
+        { transform: "translateX(0)" },
+      ],
+      { duration: 380, easing: "ease-in-out" },
+    );
+    navigator.vibrate?.([30, 50, 30]);
+    inputRef.current?.focus();
+    window.clearTimeout(dupTimer.current ?? undefined);
+    dupTimer.current = window.setTimeout(() => {
+      setDupHint(null);
+      setDupId(null);
+    }, 2000);
+  }
   const inputRef = useRef<HTMLInputElement>(null);
 
   const members = useMemo(() => new Map((state?.members ?? []).map((m) => [m.userId, m])), [state?.members]);
@@ -51,6 +84,13 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
     e.preventDefault();
     const name = draft.trim();
     if (!name) return;
+    // Duplicate check: same name (ignoring case and extra spaces) already in "In the list".
+    const key = normalizeName(name);
+    const dup = items.find((i) => !i.done && normalizeName(i.name) === key);
+    if (dup) {
+      showDuplicate(dup.id);
+      return;
+    }
     list.addItem(name);
     setDraft("");
     inputRef.current?.focus();
@@ -162,8 +202,9 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
               onRename={list.renameItem}
               onDelete={list.deleteItem}
               onMove={list.moveItem}
+              highlightId={dupId}
               footer={
-                <form className="add-row" onSubmit={submit}>
+                <form ref={addRowRef} className="add-row" onSubmit={submit}>
                   <span className="add-icon" aria-hidden="true">
                     <PlusIcon size={16} strokeWidth={2.5} />
                   </span>
@@ -177,8 +218,17 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
                     aria-label="Add an item to the list"
                     enterKeyHint="done"
                     autoComplete="off"
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      setDupHint(null);
+                      setDupId(null);
+                    }}
                   />
+                  {dupHint && (
+                    <span className="dup-hint" role="status">
+                      {dupHint}
+                    </span>
+                  )}
                   {draft.trim() && (
                     <button
                       type="submit"

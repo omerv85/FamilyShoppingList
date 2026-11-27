@@ -1382,3 +1382,43 @@ input {
 .btn-whatsapp:active {
   background: #1fbe5b;
 }
+
+/* ---------- Duplicate check ---------- */
+
+.dup-hint {
+  flex: none;
+  max-width: 60%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fdecea;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: dup-hint 2s ease forwards;
+}
+
+@keyframes dup-hint {
+  0% { opacity: 0; transform: translateY(2px); }
+  10% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.items .row.flash {
+  animation: row-flash 1.6s ease;
+}
+
+@keyframes row-flash {
+  0%, 60% { background: #fff4d6; }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dup-hint,
+  .items .row.flash {
+    animation: none;
+  }
+}

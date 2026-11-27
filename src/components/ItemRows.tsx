@@ -174,6 +174,7 @@ type ListProps = {
   onMove?: (item: Item, position: number) => void; // omit to disable dragging (cart)
   className?: string;
   footer?: ReactNode; // extra last row (the "Add an item…" row)
+  highlightId?: string | null; // briefly flash this row (e.g. the duplicate of what was typed)
 };
 
 type DragState = { id: string; from: number; over: number; dy: number; height: number };
@@ -200,6 +201,7 @@ export function ItemList({
   onMove,
   className = "",
   footer,
+  highlightId,
 }: ListProps) {
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const track = useRef<DragTrack | null>(null);
@@ -286,7 +288,7 @@ export function ItemList({
             if (el) rowRefs.current.set(item.id, el);
             else rowRefs.current.delete(item.id);
           }}
-          className={`row${drag?.id === item.id ? " lifted" : ""}`}
+          className={`row${drag?.id === item.id ? " lifted" : ""}${highlightId === item.id ? " flash" : ""}`}
           style={rowStyle(index)}
         >
           {editingId === item.id ? (

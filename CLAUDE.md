@@ -81,6 +81,9 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
 
 - One shopping list per family. Concurrent edits: **last write wins**, no conflict handling.
 - Checked items move to "In the cart"; tapping a cart item returns it. "Empty cart" deletes cart items.
+- Adding an item whose name (trimmed, case- and space-insensitive) is already in "In the list" is
+  blocked on the client: the add row shakes, the phone buzzes, the matching row flashes and an
+  "Already on the list" hint fades out. Items only in the cart may be added again.
 - Press and hold an item (500 ms) to edit its text inline or delete it; drag the ⠿ grip to reorder
   "In the list" (cart is ordered by last change). All of these are undoable.
 - List rows are compact (44 px). Items are added from an "Add an item…" row that is the last row of
