@@ -70,7 +70,7 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }
             ))}
           </span>
         </div>
-        <h1>Basket</h1>
+        <h1>Family Shopping List</h1>
         <p>One shopping list for the whole family. Everyone adds, anyone shops.</p>
       </div>
 

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Family shopping list ("Basket", working name). One shared list per family, installed on each
+**Family Shopping List** (the app's name everywhere in the UI). One shared list per family, installed on each
 member's phone as a PWA. Members sign in with Google, join via an invite link, and every item
 shows who added it by the member's color.
 

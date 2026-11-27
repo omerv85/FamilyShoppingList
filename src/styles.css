@@ -290,8 +290,8 @@ input {
 
 .brand h1 {
   font-family: var(--font-display);
-  font-size: 48px;
-  line-height: 1;
+  font-size: 40px;
+  line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
