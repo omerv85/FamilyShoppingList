@@ -44,6 +44,7 @@ export type Item = {
   updatedBy: string;
   createdAt: number;
   updatedAt: number;
+  position: number; // manual order in "In the list": lower = higher up
 };
 
 export type ListState = {
@@ -57,9 +58,11 @@ export type ListResponse = ListState | { version: number; unchanged: true };
 
 // POST /api/list/ops applies these in order, atomically, and answers with the new ListState.
 // `addedBy`/`createdAt` are only used when the upsert creates the item (e.g. undoing "Empty cart"
-// puts items back with their original adder).
+// puts items back with their original adder). `move` only changes the order: it does not count
+// as a change to the item (updatedBy stays).
 export type ItemOp =
-  | { op: "upsert"; id: string; name: string; done: boolean; addedBy?: string; createdAt?: number }
+  | { op: "upsert"; id: string; name: string; done: boolean; addedBy?: string; createdAt?: number; position?: number }
+  | { op: "move"; id: string; position: number }
   | { op: "delete"; id: string };
 
 // ---------- Invites & profile ----------

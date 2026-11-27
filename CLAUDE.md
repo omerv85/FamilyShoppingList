@@ -73,11 +73,21 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
   different). The server sets `updated_by` to the requesting user on every change, undo included.
   Item ids are generated on the client so undo can re-insert the same item.
 - Invites: at most one per family (`family_id UNIQUE`); revoking deletes the row.
+- Item order: `items.position` (REAL, lower = higher up; fractional so a drag inserts between
+  neighbours). New items get `min(position) - 1` (top). The `move` op changes only `position`
+  and does **not** touch `updated_by` – reordering isn't shown as a change.
 
 ## Product rules (agreed with the owner)
 
 - One shopping list per family. Concurrent edits: **last write wins**, no conflict handling.
 - Checked items move to "In the cart"; tapping a cart item returns it. "Empty cart" deletes cart items.
+- Press and hold an item (500 ms) to edit its text inline or delete it; drag the ⠿ grip to reorder
+  "In the list" (cart is ordered by last change). All of these are undoable.
+- List rows are compact (44 px) so ~13 items fit on a phone screen.
+- Installable PWA: `public/manifest.webmanifest`, `public/sw.js` (network-first pages, cached
+  hashed `/assets/`, never caches `/api`), icons from `node scripts/make-icons.mjs`.
+  A dismissible "Install the app" popup (hidden 30 days after "Not now") shows in a browser tab
+  when installing is possible; iOS gets Share → Add to Home Screen instructions.
 - Undo/Redo (icon buttons) live in client memory only, for recent edits; never stored in the DB.
 - Item text may be Hebrew: render with `dir="auto"` but keep `text-align: left`. All UI text is English.
 - No item notes (one line per item). No categories, no dark mode.

@@ -31,6 +31,7 @@ type ItemRow = {
   updated_by: string;
   created_at: number;
   updated_at: number;
+  position: number;
 };
 
 export async function loadListState(db: D1Database, familyId: string): Promise<ListState> {
@@ -40,7 +41,7 @@ export async function loadListState(db: D1Database, familyId: string): Promise<L
       "SELECT user_id, display_name, color, joined_at, left_at FROM memberships WHERE family_id = ? ORDER BY joined_at, user_id",
     ).bind(familyId),
     db.prepare(
-      "SELECT id, name, done, added_by, updated_by, created_at, updated_at FROM items WHERE family_id = ? ORDER BY created_at DESC",
+      "SELECT id, name, done, added_by, updated_by, created_at, updated_at, position FROM items WHERE family_id = ? ORDER BY position, created_at DESC",
     ).bind(familyId),
   ]);
 
@@ -66,6 +67,7 @@ export async function loadListState(db: D1Database, familyId: string): Promise<L
       updatedBy: i.updated_by,
       createdAt: i.created_at,
       updatedAt: i.updated_at,
+      position: i.position,
     })),
   };
 }
@@ -80,13 +82,18 @@ function parseOps(input: unknown): ItemOp[] | null {
     if (typeof raw !== "object" || raw === null) return null;
     const o = raw as Record<string, unknown>;
     if (typeof o.id !== "string" || !ID_PATTERN.test(o.id)) return null;
+    const isPosition = (v: unknown) => typeof v === "number" && Number.isFinite(v);
     if (o.op === "delete") {
       ops.push({ op: "delete", id: o.id });
+    } else if (o.op === "move") {
+      if (!isPosition(o.position)) return null;
+      ops.push({ op: "move", id: o.id, position: o.position as number });
     } else if (o.op === "upsert") {
       const name = typeof o.name === "string" ? o.name.trim() : "";
       if (!name || name.length > MAX_ITEM_NAME || typeof o.done !== "boolean") return null;
       if (o.addedBy !== undefined && typeof o.addedBy !== "string") return null;
-      if (o.createdAt !== undefined && (typeof o.createdAt !== "number" || !Number.isFinite(o.createdAt))) return null;
+      if (o.createdAt !== undefined && !isPosition(o.createdAt)) return null;
+      if (o.position !== undefined && !isPosition(o.position)) return null;
       ops.push({
         op: "upsert",
         id: o.id,
@@ -94,6 +101,7 @@ function parseOps(input: unknown): ItemOp[] | null {
         done: o.done,
         addedBy: o.addedBy as string | undefined,
         createdAt: o.createdAt as number | undefined,
+        position: o.position as number | undefined,
       });
     } else {
       return null;
@@ -139,19 +147,24 @@ listRoutes.post("/ops", async (c) => {
     if (op.op === "delete") {
       return db.prepare("DELETE FROM items WHERE id = ? AND family_id = ?").bind(op.id, familyId);
     }
+    if (op.op === "move") {
+      return db.prepare("UPDATE items SET position = ? WHERE id = ? AND family_id = ?").bind(op.position, op.id, familyId);
+    }
     const addedBy = op.addedBy && everMembers.has(op.addedBy) ? op.addedBy : userId;
     const createdAt = op.createdAt && op.createdAt <= now ? op.createdAt : now;
     // On conflict only update rows of this family, so an id from another family can't be touched.
+    // A new item without a position goes to the top (newest = smallest position).
     return db
       .prepare(
-        `INSERT INTO items (id, family_id, name, done, added_by, updated_by, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        `INSERT INTO items (id, family_id, name, done, added_by, updated_by, created_at, updated_at, position)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, done = excluded.done,
-           updated_by = excluded.updated_by, updated_at = excluded.updated_at
+           updated_by = excluded.updated_by, updated_at = excluded.updated_at,
+           position = COALESCE(?10, items.position)
          WHERE items.family_id = excluded.family_id`,
       )
-      .bind(op.id, familyId, op.name, op.done ? 1 : 0, addedBy, userId, createdAt, now);
+      .bind(op.id, familyId, op.name, op.done ? 1 : 0, addedBy, userId, createdAt, now, op.position ?? -now, op.position ?? null);
   });
   statements.push(db.prepare("UPDATE families SET version = version + 1 WHERE id = ?").bind(familyId));
   await db.batch(statements);

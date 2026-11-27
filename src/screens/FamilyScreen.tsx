@@ -1,7 +1,8 @@
 import type { ListState, MyFamily } from "../../shared/api";
 import { InvitePanel } from "../components/InvitePanel";
 import { MemberBadge } from "../components/MemberBadge";
-import { ChevronLeftIcon, SignOutIcon } from "../icons";
+import { ChevronLeftIcon, DownloadIcon, SignOutIcon } from "../icons";
+import { promptInstall, useInstall } from "../install";
 
 type Props = {
   family: MyFamily;
@@ -21,6 +22,7 @@ export function FamilyScreen({ family, myId, state, onBack, onOpenProfile, onSig
   const ordered = [...members.filter((m) => m.userId === myId), ...members.filter((m) => m.userId !== myId)];
   // Use the live list state (admin can change when someone leaves); fall back to /api/me.
   const amAdmin = members.find((m) => m.userId === myId)?.isAdmin ?? family.isAdmin;
+  const install = useInstall();
 
   return (
     <main className="screen sub-screen">
@@ -61,6 +63,20 @@ export function FamilyScreen({ family, myId, state, onBack, onOpenProfile, onSig
       <section className="group">
         <h2 className="section-label">This phone</h2>
         <div className="card-list">
+          {install.canPrompt && (
+            <button type="button" className="row-button" onClick={() => void promptInstall()}>
+              <DownloadIcon />
+              Install on home screen
+            </button>
+          )}
+          {install.ios && (
+            <p className="row-note">
+              <DownloadIcon />
+              <span>
+                To install: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+              </span>
+            </p>
+          )}
           <button type="button" className="row-button" onClick={onSignOut}>
             <SignOutIcon />
             Sign out

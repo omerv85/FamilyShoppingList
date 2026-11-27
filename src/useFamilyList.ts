@@ -17,9 +17,17 @@ function applyOps(state: ListState, ops: ItemOp[], myId: string): ListState {
       items = items.filter((i) => i.id !== op.id);
       continue;
     }
+    if (op.op === "move") {
+      items = items.map((i) => (i.id === op.id ? { ...i, position: op.position } : i));
+      continue;
+    }
     const existing = items.find((i) => i.id === op.id);
     if (existing) {
-      items = items.map((i) => (i.id === op.id ? { ...i, name: op.name, done: op.done, updatedBy: myId, updatedAt: now } : i));
+      items = items.map((i) =>
+        i.id === op.id
+          ? { ...i, name: op.name, done: op.done, updatedBy: myId, updatedAt: now, position: op.position ?? i.position }
+          : i,
+      );
     } else {
       const created: Item = {
         id: op.id,
@@ -29,6 +37,7 @@ function applyOps(state: ListState, ops: ItemOp[], myId: string): ListState {
         updatedBy: myId,
         createdAt: op.createdAt ?? now,
         updatedAt: now,
+        position: op.position ?? -now,
       };
       items = [created, ...items];
     }
@@ -37,8 +46,21 @@ function applyOps(state: ListState, ops: ItemOp[], myId: string): ListState {
 }
 
 // Upsert op that writes `item` back exactly as it is (used to undo/redo).
-function restoreOp(item: Item, done = item.done): ItemOp {
-  return { op: "upsert", id: item.id, name: item.name, done, addedBy: item.addedBy, createdAt: item.createdAt };
+function restoreOp(item: Item, changes: Partial<Pick<Item, "done" | "name">> = {}): ItemOp {
+  return {
+    op: "upsert",
+    id: item.id,
+    name: changes.name ?? item.name,
+    done: changes.done ?? item.done,
+    addedBy: item.addedBy,
+    createdAt: item.createdAt,
+    position: item.position,
+  };
+}
+
+// Sort order for "In the list": manual position, newest first on ties.
+export function byPosition(a: Item, b: Item) {
+  return a.position - b.position || b.createdAt - a.createdAt;
 }
 
 /**
@@ -141,14 +163,41 @@ export function useFamilyList(myId: string, onLostFamily: () => void) {
   const addItem = useCallback(
     (name: string) => {
       const id = crypto.randomUUID();
-      const add: ItemOp = { op: "upsert", id, name, done: false, addedBy: myId, createdAt: Date.now() };
+      // New items go to the top of the list.
+      const items = stateRef.current?.items ?? [];
+      const top = items.length ? Math.min(...items.map((i) => i.position)) : 0;
+      const add: ItemOp = { op: "upsert", id, name, done: false, addedBy: myId, createdAt: Date.now(), position: top - 1 };
       perform({ forward: [add], backward: [{ op: "delete", id }] });
     },
     [myId, perform],
   );
 
   const toggleItem = useCallback(
-    (item: Item) => perform({ forward: [restoreOp(item, !item.done)], backward: [restoreOp(item)] }),
+    (item: Item) => perform({ forward: [restoreOp(item, { done: !item.done })], backward: [restoreOp(item)] }),
+    [perform],
+  );
+
+  const renameItem = useCallback(
+    (item: Item, name: string) => {
+      if (name === item.name) return;
+      perform({ forward: [restoreOp(item, { name })], backward: [restoreOp(item)] });
+    },
+    [perform],
+  );
+
+  const deleteItem = useCallback(
+    (item: Item) => perform({ forward: [{ op: "delete", id: item.id }], backward: [restoreOp(item)] }),
+    [perform],
+  );
+
+  const moveItem = useCallback(
+    (item: Item, position: number) => {
+      if (position === item.position) return;
+      perform({
+        forward: [{ op: "move", id: item.id, position }],
+        backward: [{ op: "move", id: item.id, position: item.position }],
+      });
+    },
     [perform],
   );
 
@@ -186,6 +235,9 @@ export function useFamilyList(myId: string, onLostFamily: () => void) {
     redo,
     addItem,
     toggleItem,
+    renameItem,
+    deleteItem,
+    moveItem,
     emptyCart,
     refresh,
   };

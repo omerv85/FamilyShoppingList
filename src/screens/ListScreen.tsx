@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import type { Item, Member, MyFamily } from "../../shared/api";
+import type { Member, MyFamily } from "../../shared/api";
 import { MAX_ITEM_NAME } from "../../shared/api";
 import { PALETTE } from "../../shared/palette";
-import { describeWho, ItemBadges, MemberBadge } from "../components/MemberBadge";
+import { InstallPrompt } from "../components/InstallPrompt";
+import { ItemList } from "../components/ItemRows";
+import { MemberBadge } from "../components/MemberBadge";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -13,7 +15,7 @@ import {
   TrashIcon,
   UndoIcon,
 } from "../icons";
-import type { FamilyList } from "../useFamilyList";
+import { byPosition, type FamilyList } from "../useFamilyList";
 
 type Props = {
   family: MyFamily;
@@ -29,6 +31,7 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
   const { state } = list;
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const members = useMemo(() => new Map((state?.members ?? []).map((m) => [m.userId, m])), [state?.members]);
@@ -39,9 +42,7 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
   // The filter only applies to items still to get; the cart always shows everything.
   const activeFilter = filter !== "all" && members.get(filter) && !members.get(filter)!.left ? filter : "all";
   const items = state?.items ?? [];
-  const toGet = items
-    .filter((i) => !i.done && (activeFilter === "all" || i.addedBy === activeFilter))
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const toGet = items.filter((i) => !i.done && (activeFilter === "all" || i.addedBy === activeFilter)).sort(byPosition);
   const cart = items.filter((i) => i.done).sort((a, b) => b.updatedAt - a.updatedAt);
   const filterMember = activeFilter === "all" ? undefined : members.get(activeFilter);
 
@@ -145,11 +146,19 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
         ) : (
           <>
             {toGet.length > 0 ? (
-              <ul className="items">
-                {toGet.map((item) => (
-                  <ItemRow key={item.id} item={item} members={members} onToggle={() => list.toggleItem(item)} />
-                ))}
-              </ul>
+              <>
+                <ItemList
+                  items={toGet}
+                  members={members}
+                  editingId={editingId}
+                  setEditingId={setEditingId}
+                  onToggle={list.toggleItem}
+                  onRename={list.renameItem}
+                  onDelete={list.deleteItem}
+                  onMove={list.moveItem}
+                />
+                <p className="list-tip">Press and hold an item to edit or delete it. Drag ⠿ to reorder.</p>
+              </>
             ) : (
               <div className="empty-card">
                 <p className="empty-title">{items.length === 0 ? "The list is empty" : "All done"}</p>
@@ -172,21 +181,28 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
                     Empty cart
                   </button>
                 </div>
-                <ul className="items in-cart">
-                  {cart.map((item) => (
-                    <ItemRow key={item.id} item={item} members={members} onToggle={() => list.toggleItem(item)} />
-                  ))}
-                </ul>
+                <ItemList
+                  className="in-cart"
+                  items={cart}
+                  members={members}
+                  editingId={editingId}
+                  setEditingId={setEditingId}
+                  onToggle={list.toggleItem}
+                  onRename={list.renameItem}
+                  onDelete={list.deleteItem}
+                />
               </section>
             )}
           </>
         )}
       </main>
 
-      {list.error && state && (
+      {list.error && state ? (
         <p className="toast" role="alert">
           {list.error}
         </p>
+      ) : (
+        <InstallPrompt />
       )}
 
       <form className="add-bar" onSubmit={submit}>
@@ -213,24 +229,3 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
   );
 }
 
-function ItemRow({ item, members, onToggle }: { item: Item; members: Map<string, Member>; onToggle: () => void }) {
-  const who = describeWho(item, members);
-  return (
-    <li>
-      <button
-        type="button"
-        className="item"
-        onClick={onToggle}
-        aria-label={`${item.name}, ${who}. ${item.done ? "In the cart. Return to list" : "Move to cart"}`}
-      >
-        <span className="check" aria-hidden="true">
-          {item.done && <CheckIcon />}
-        </span>
-        <span className="item-name" dir="auto">
-          {item.name}
-        </span>
-        <ItemBadges item={item} members={members} size={item.done ? 24 : 28} />
-      </button>
-    </li>
-  );
-}
