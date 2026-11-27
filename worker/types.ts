@@ -5,5 +5,6 @@ export type AppEnv = {
   Variables: {
     user: MeUser;
     sessionHash: string;
+    familyId: string; // set by requireMember
   };
 };

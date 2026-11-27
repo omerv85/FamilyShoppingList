@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { MeResponse } from "../shared/api";
 import { api, ApiError } from "./api";
 import { loadGoogleId } from "./google";
-import { ListScreen } from "./screens/ListScreen";
+import { FamilyApp } from "./FamilyApp";
 import { NoFamilyScreen } from "./screens/NoFamilyScreen";
 import { SignInScreen } from "./screens/SignInScreen";
 
@@ -35,6 +35,7 @@ export function App() {
 
   const signOut = useCallback(async () => {
     await api("/auth/logout", { method: "POST", body: {} }).catch(() => {});
+    window.history.replaceState(null, "", "/");
     loadGoogleId()
       .then((g) => g.disableAutoSelect())
       .catch(() => {});
@@ -57,7 +58,7 @@ export function App() {
       return <SignInScreen onSignedIn={refresh} />;
     case "signedIn":
       return state.me.family ? (
-        <ListScreen me={state.me} family={state.me.family} onSignOut={signOut} />
+        <FamilyApp me={state.me} family={state.me.family} onSignOut={signOut} onLostFamily={refresh} />
       ) : (
         <NoFamilyScreen me={state.me} onFamilyStarted={refresh} onSignOut={signOut} />
       );
