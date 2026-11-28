@@ -93,6 +93,9 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
   link-preview image `public/og-image.png` come from `node scripts/make-icons.mjs` (the same cart is
   `src/components/CartMark.tsx` and `public/icon.svg`). `index.html` has Open Graph tags; `og:image`
   is an absolute URL to the workers.dev domain – update it if the domain changes.
+  Updates: every build gets an id (`__BUILD_ID__`, also written to `/version.json` by a plugin in
+  `vite.config.ts`). `src/update.ts` checks it when the app returns to the foreground (max once a
+  minute) and reloads if a newer build is live, so the installed app doesn't stay on an old version.
   A dismissible "Install the app" popup (hidden 30 days after "Not now") shows in a browser tab
   when installing is possible; iOS gets Share → Add to Home Screen instructions.
 - Undo/Redo (icon buttons) live in client memory only, for recent edits; never stored in the DB.
