@@ -207,6 +207,8 @@ export function ItemList({
     if (leaving.has(item.id)) return;
     if (!el || reducedMotion()) return onToggle(item);
     setLeaving((s) => new Set(s).add(item.id));
+    // Stop a glow that is still playing, so only the slide-out runs on this row.
+    for (const a of el.getAnimations()) a.cancel();
     const h = el.getBoundingClientRect().height;
     el.style.overflow = "hidden";
     const anim = el.animate(
@@ -246,15 +248,20 @@ export function ItemList({
     if (added.length > 3) return; // a filter change or a big sync, not an item moving
     const now = Date.now();
     for (const id of added) {
-      if (now - (lastGlow.get(id) ?? 0) < GLOW_GAP_MS) continue;
-      lastGlow.set(id, now);
-      rowRefs.current.get(id)?.animate(
+      const el = rowRefs.current.get(id);
+      if (!el) continue;
+      // Every arrival fades in; only the first one within a second also glows yellow, so an
+      // item tapped in and out quickly (or bounced by a late server answer) glows just once.
+      const glow = now - (lastGlow.get(id) ?? 0) >= GLOW_GAP_MS;
+      if (glow) lastGlow.set(id, now);
+      const yellow = (a: number) => (glow ? `rgba(250, 204, 21, ${a})` : "rgba(250, 204, 21, 0)");
+      el.animate(
         [
-          { opacity: 0, transform: "translateY(-8px)", backgroundColor: "rgba(250, 204, 21, 0.28)" },
-          { opacity: 1, transform: "translateY(0)", backgroundColor: "rgba(250, 204, 21, 0.28)", offset: 0.4 },
-          { opacity: 1, transform: "translateY(0)", backgroundColor: "rgba(250, 204, 21, 0)" },
+          { opacity: 0, transform: "translateY(-8px)", backgroundColor: yellow(0.28) },
+          { opacity: 1, transform: "translateY(0)", backgroundColor: yellow(0.28), offset: 0.4 },
+          { opacity: 1, transform: "translateY(0)", backgroundColor: yellow(0) },
         ],
-        { duration: 450, easing: "ease-out" },
+        { duration: glow ? 450 : 200, easing: "ease-out" },
       );
     }
   }, [items]);
