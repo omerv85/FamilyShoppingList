@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -11,16 +12,20 @@ import { MAX_ITEM_NAME } from "../../shared/api";
 import { CheckIcon, GripIcon, TrashIcon } from "../icons";
 import { describeWho, ItemBadges } from "./MemberBadge";
 
+export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 type RowProps = {
   item: Item;
   members: Map<string, Member>;
   onToggle: () => void;
   onEdit: () => void;
+  leaving?: boolean; // on its way to the cart (or back): show the circle in its new state
 };
 
 // The circle moves the item to the cart (or back to the list); tapping the text edits it.
-export function ItemRow({ item, members, onToggle, onEdit }: RowProps) {
+export function ItemRow({ item, members, onToggle, onEdit, leaving = false }: RowProps) {
   const who = describeWho(item, members);
+  const ticked = item.done !== leaving;
   return (
     <div className="item">
       <button
@@ -29,8 +34,8 @@ export function ItemRow({ item, members, onToggle, onEdit }: RowProps) {
         onClick={onToggle}
         aria-label={item.done ? `Return ${item.name} to the list` : `Move ${item.name} to the cart`}
       >
-        <span className="check" aria-hidden="true">
-          {item.done && <CheckIcon />}
+        <span className={`check ${ticked ? "ticked" : "unticked"}`} aria-hidden="true">
+          {ticked && <CheckIcon />}
         </span>
       </button>
       <button type="button" className="item-text" onClick={onEdit} aria-label={`${item.name}, ${who}. Tap to edit`}>
@@ -156,6 +161,7 @@ type ListProps = {
   className?: string;
   footer?: ReactNode; // extra last row (the "Add an item…" row)
   highlightId?: string | null; // briefly flash this row (e.g. the duplicate of what was typed)
+  animateOnMount?: boolean; // the rows present on first show also drop in (the cart's first item)
 };
 
 type DragState = { id: string; from: number; over: number; dy: number; height: number };
@@ -183,10 +189,67 @@ export function ItemList({
   className = "",
   footer,
   highlightId,
+  animateOnMount = false,
 }: ListProps) {
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const track = useRef<DragTrack | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+
+  // Ticking: the circle fills, the row slides out and folds away, then the item actually moves.
+  const toggle = (item: Item) => {
+    const el = rowRefs.current.get(item.id);
+    if (leaving.has(item.id)) return;
+    if (!el || reducedMotion()) return onToggle(item);
+    setLeaving((s) => new Set(s).add(item.id));
+    const h = el.getBoundingClientRect().height;
+    el.style.overflow = "hidden";
+    const anim = el.animate(
+      [
+        { opacity: 1, transform: "translateX(0)", height: `${h}px` },
+        { opacity: 1, transform: "translateX(0)", height: `${h}px`, offset: 0.3 },
+        { opacity: 0, transform: `translateX(${item.done ? -28 : 28}px)`, height: `${h}px`, offset: 0.7 },
+        { opacity: 0, transform: `translateX(${item.done ? -28 : 28}px)`, height: "0px" },
+      ],
+      { duration: 280, easing: "ease-in", fill: "forwards" },
+    );
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      setLeaving((s) => {
+        const n = new Set(s);
+        n.delete(item.id);
+        return n;
+      });
+      onToggle(item);
+    };
+    anim.onfinish = done;
+    anim.oncancel = done;
+    // Animations pause while the page is hidden; never let that hold up the change itself.
+    window.setTimeout(done, 450);
+  };
+
+  // Rows that newly appear (moved here, added, restored by undo or by someone else) drop in.
+  const seen = useRef<Set<string> | null>(animateOnMount ? new Set() : null);
+  useLayoutEffect(() => {
+    const ids = new Set(items.map((i) => i.id));
+    const before = seen.current;
+    seen.current = ids;
+    if (!before || reducedMotion()) return; // not on first show
+    const added = [...ids].filter((id) => !before.has(id));
+    if (added.length > 3) return; // a filter change or a big sync, not an item moving
+    for (const id of added) {
+      rowRefs.current.get(id)?.animate(
+        [
+          { opacity: 0, transform: "translateY(-8px)", backgroundColor: "rgba(250, 204, 21, 0.28)" },
+          { opacity: 1, transform: "translateY(0)", backgroundColor: "rgba(250, 204, 21, 0.28)", offset: 0.4 },
+          { opacity: 1, transform: "translateY(0)", backgroundColor: "rgba(250, 204, 21, 0)" },
+        ],
+        { duration: 450, easing: "ease-out" },
+      );
+    }
+  }, [items]);
 
   const measure = (t: DragTrack) => {
     const dy = t.lastY - t.startY + (window.scrollY - t.startScroll);
@@ -287,7 +350,13 @@ export function ItemList({
             />
           ) : (
             <>
-              <ItemRow item={item} members={members} onToggle={() => onToggle(item)} onEdit={() => setEditingId(item.id)} />
+              <ItemRow
+                item={item}
+                members={members}
+                leaving={leaving.has(item.id)}
+                onToggle={() => toggle(item)}
+                onEdit={() => setEditingId(item.id)}
+              />
               {onMove && (
                 <button
                   type="button"

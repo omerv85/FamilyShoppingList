@@ -81,7 +81,10 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
 
 - One shopping list per family. Concurrent edits: **last write wins**, no conflict handling.
 - Tapping an item's circle moves it to "In the cart"; tapping the filled circle of a cart item returns it.
-  "Empty cart" deletes cart items.
+  "Empty cart" deletes cart items. Quick animations (Web Animations API, skipped with reduced motion):
+  a ticked row pops its circle, slides out and folds away (`ItemList.toggle`), newly appearing rows drop in
+  with a brief yellow glow, and Empty cart slides the cart rows out one after another before deleting.
+  A timer fallback applies the change even if the animation never finishes (hidden page).
 - Adding an item whose name (trimmed, case- and space-insensitive) is already in "In the list" is
   blocked on the client: the add row shakes, the phone buzzes, the matching row flashes and an
   "Already on the list" hint fades out. Items only in the cart may be added again.

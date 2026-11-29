@@ -1445,7 +1445,38 @@ input {
   100% { background: transparent; }
 }
 
+/* ---------- Ticking into the cart / back ---------- */
+
+.item .check.ticked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.item .check.unticked {
+  background: none;
+  border-color: var(--check);
+}
+
+.items .row:has(.check.ticked) .check,
+.items .row:has(.check.unticked) .check {
+  transition: background-color 90ms ease, border-color 90ms ease, transform 100ms ease;
+}
+
+@keyframes check-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.items:not(.in-cart) .check.ticked,
+.items.in-cart .check.unticked {
+  animation: check-pop 220ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .items .check {
+    animation: none !important;
+  }
   .dup-hint,
   .items .row.flash {
     animation: none;

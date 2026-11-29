@@ -6,7 +6,7 @@ import type { Member, MyFamily } from "../../shared/api";
 import { MAX_ITEM_NAME } from "../../shared/api";
 import { PALETTE } from "../../shared/palette";
 import { InstallPrompt } from "../components/InstallPrompt";
-import { ItemList } from "../components/ItemRows";
+import { ItemList, reducedMotion } from "../components/ItemRows";
 import { MemberBadge } from "../components/MemberBadge";
 import {
   CheckIcon,
@@ -33,6 +33,36 @@ type Props = {
 
 export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, filter, setFilter }: Props) {
   const { state } = list;
+  const cartRef = useRef<HTMLElement>(null);
+  const [clearing, setClearing] = useState(false);
+  // After the list's first show, a cart that appears (its first item) animates in.
+  const listShown = useRef(false);
+  useEffect(() => {
+    if (state) listShown.current = true;
+  }, [state]);
+
+  // Empty cart: the rows slide away one after another, then the items are deleted.
+  function emptyCart() {
+    if (clearing) return;
+    const rows = [...(cartRef.current?.querySelectorAll<HTMLElement>(".row") ?? [])];
+    if (reducedMotion() || rows.length === 0) return list.emptyCart();
+    setClearing(true);
+    const anims = rows.map((row, i) =>
+      row.animate(
+        [
+          { opacity: 1, transform: "translateX(0)" },
+          { opacity: 0, transform: "translateX(48px)" },
+        ],
+        { duration: 220, delay: Math.min(i, 8) * 35, easing: "ease-in", fill: "forwards" },
+      ),
+    );
+    // Animations pause while the page is hidden, so a timer makes sure the cart still empties.
+    const timeout = new Promise((r) => window.setTimeout(r, 700));
+    void Promise.race([Promise.allSettled(anims.map((a) => a.finished)), timeout]).then(() => {
+      setClearing(false);
+      list.emptyCart();
+    });
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -250,16 +280,17 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
             )}
 
             {cart.length > 0 && (
-              <section className="cart">
+              <section className="cart" ref={cartRef}>
                 <div className="cart-header">
                   <h2 className="section-label">In the cart · {cart.length}</h2>
-                  <button type="button" className="text-button" onClick={list.emptyCart}>
+                  <button type="button" className="text-button" onClick={emptyCart} disabled={clearing}>
                     <TrashIcon />
                     Empty cart
                   </button>
                 </div>
                 <ItemList
                   className="in-cart"
+                  animateOnMount={listShown.current}
                   items={cart}
                   members={members}
                   editingId={editingId}
