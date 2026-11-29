@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -64,6 +65,32 @@ export function EditRow({ item, onSave, onDelete, onCancel }: EditProps) {
   const save = () => finish(() => (valid ? onSave(text.trim()) : onCancel()));
   // Keep focus in the input when tapping the buttons (Safari doesn't focus buttons, so blur would fire first).
   const keepFocus = (e: React.SyntheticEvent) => e.preventDefault();
+
+  // A tap anywhere outside the row saves and closes the editor. That tap does nothing else (it
+  // doesn't tick or open another row). Listening for it directly also covers iPhones, where
+  // tapping a button or plain text doesn't take focus from the input, so blur never fires.
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => {
+    let swallowUntil = 0;
+    const swallowClick = (e: MouseEvent) => {
+      if (Date.now() > swallowUntil) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (formRef.current?.contains(e.target as Node)) return;
+      swallowUntil = Date.now() + 1000;
+      saveRef.current();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("click", swallowClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      // Keep eating the click that belongs to the tap which closed the editor.
+      window.setTimeout(() => document.removeEventListener("click", swallowClick, true), 1000);
+    };
+  }, []);
 
   return (
     <form
