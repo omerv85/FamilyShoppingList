@@ -245,7 +245,7 @@ export function ListScreen({ family, myId, list, onOpenFamily, onOpenProfile, fi
             />
             {toGet.length > 0 && (
               <p className="list-tip">
-                Press and hold an item to edit or delete it. Drag <GripIcon size={14} /> to reorder.
+                Tap <span className="tip-circle" aria-label="the circle" /> to put an item in the cart, tap its name to edit it. Drag <GripIcon size={14} /> to reorder.
               </p>
             )}
 

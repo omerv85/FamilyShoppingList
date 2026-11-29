@@ -518,16 +518,26 @@ input {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
   min-height: 44px;
-  padding: 4px 4px 4px 14px;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
+}
+
+/* The circle: a 44 px tap target around the 22 px ring. */
+.check-button {
+  flex: none;
+  align-self: stretch;
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 0 4px;
   border: 0;
   background: none;
-  text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.check-button:active .check {
+  transform: scale(0.88);
 }
 
 .item .check {
@@ -540,6 +550,22 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 100ms ease;
+}
+
+.item-text {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 4px 4px 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: text;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .item-name {
@@ -593,6 +619,9 @@ input {
 
 .in-cart .item {
   min-height: 40px;
+}
+
+.in-cart .item-text {
   padding-right: 14px;
 }
 
@@ -1421,4 +1450,13 @@ input {
   .items .row.flash {
     animation: none;
   }
+}
+
+.tip-circle {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  vertical-align: -1px;
 }

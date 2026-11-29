@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -11,47 +10,6 @@ import { MAX_ITEM_NAME } from "../../shared/api";
 import { CheckIcon, GripIcon, TrashIcon } from "../icons";
 import { describeWho, ItemBadges } from "./MemberBadge";
 
-const LONG_PRESS_MS = 500;
-
-// Press-and-hold detection. `fired` tells the click handler to ignore the click that follows.
-function useLongPress(onLongPress: () => void) {
-  const timer = useRef<number | null>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const fired = useRef(false);
-
-  const clear = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => clear, []);
-
-  return {
-    fired,
-    handlers: {
-      onPointerDown: (e: ReactPointerEvent) => {
-        if (e.pointerType === "mouse" && e.button !== 0) return;
-        fired.current = false;
-        start.current = { x: e.clientX, y: e.clientY };
-        clear();
-        timer.current = window.setTimeout(() => {
-          timer.current = null;
-          fired.current = true;
-          navigator.vibrate?.(15);
-          onLongPress();
-        }, LONG_PRESS_MS);
-      },
-      onPointerMove: (e: ReactPointerEvent) => {
-        // Moving the finger (scrolling) cancels the long press.
-        if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) clear();
-      },
-      onPointerUp: clear,
-      onPointerCancel: clear,
-      onPointerLeave: clear,
-      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-    },
-  };
-}
-
 type RowProps = {
   item: Item;
   members: Map<string, Member>;
@@ -59,32 +17,28 @@ type RowProps = {
   onEdit: () => void;
 };
 
-// Tap = move to cart / back to the list. Press and hold = edit.
-export function ItemButton({ item, members, onToggle, onEdit }: RowProps) {
-  const { fired, handlers } = useLongPress(onEdit);
+// The circle moves the item to the cart (or back to the list); tapping the text edits it.
+export function ItemRow({ item, members, onToggle, onEdit }: RowProps) {
   const who = describeWho(item, members);
   return (
-    <button
-      type="button"
-      className="item"
-      {...handlers}
-      onClick={() => {
-        if (fired.current) {
-          fired.current = false;
-          return;
-        }
-        onToggle();
-      }}
-      aria-label={`${item.name}, ${who}. ${item.done ? "In the cart. Tap to return to list" : "Tap to move to cart"}. Press and hold to edit`}
-    >
-      <span className="check" aria-hidden="true">
-        {item.done && <CheckIcon />}
-      </span>
-      <span className="item-name" dir="auto">
-        {item.name}
-      </span>
-      <ItemBadges item={item} members={members} size={item.done ? 22 : 24} />
-    </button>
+    <div className="item">
+      <button
+        type="button"
+        className="check-button"
+        onClick={onToggle}
+        aria-label={item.done ? `Return ${item.name} to the list` : `Move ${item.name} to the cart`}
+      >
+        <span className="check" aria-hidden="true">
+          {item.done && <CheckIcon />}
+        </span>
+      </button>
+      <button type="button" className="item-text" onClick={onEdit} aria-label={`${item.name}, ${who}. Tap to edit`}>
+        <span className="item-name" dir="auto">
+          {item.name}
+        </span>
+        <ItemBadges item={item} members={members} size={item.done ? 22 : 24} />
+      </button>
+    </div>
   );
 }
 
@@ -306,7 +260,7 @@ export function ItemList({
             />
           ) : (
             <>
-              <ItemButton item={item} members={members} onToggle={() => onToggle(item)} onEdit={() => setEditingId(item.id)} />
+              <ItemRow item={item} members={members} onToggle={() => onToggle(item)} onEdit={() => setEditingId(item.id)} />
               {onMove && (
                 <button
                   type="button"
