@@ -12,6 +12,11 @@ import { MAX_ITEM_NAME } from "../../shared/api";
 import { CheckIcon, GripIcon, TrashIcon } from "../icons";
 import { describeWho, ItemBadges } from "./MemberBadge";
 
+// When each item last glowed, so a row that re-renders, remounts or briefly bounces (a late
+// server answer) never glows twice in a row.
+const lastGlow = new Map<string, number>();
+const GLOW_GAP_MS = 1000;
+
 export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type RowProps = {
@@ -239,7 +244,10 @@ export function ItemList({
     if (!before || reducedMotion()) return; // not on first show
     const added = [...ids].filter((id) => !before.has(id));
     if (added.length > 3) return; // a filter change or a big sync, not an item moving
+    const now = Date.now();
     for (const id of added) {
+      if (now - (lastGlow.get(id) ?? 0) < GLOW_GAP_MS) continue;
+      lastGlow.set(id, now);
       rowRefs.current.get(id)?.animate(
         [
           { opacity: 0, transform: "translateY(-8px)", backgroundColor: "rgba(250, 204, 21, 0.28)" },

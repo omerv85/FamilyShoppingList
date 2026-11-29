@@ -9,6 +9,9 @@ const MAX_HISTORY = 30;
 type HistoryEntry = { forward: ItemOp[]; backward: ItemOp[] };
 
 // Applies ops to a local copy, the same way the server does (so the UI updates instantly).
+// True if `res` is an older copy of the list than `current`.
+const isOlder = (res: ListState, current: ListState | null) => !!current && res.version < current.version;
+
 function applyOps(state: ListState, ops: ItemOp[], myId: string): ListState {
   let items = state.items;
   const now = Date.now();
@@ -100,7 +103,9 @@ export function useFamilyList(myId: string, onLostFamily: () => void) {
         const res = await api<ListResponse>(`/list?since=${since}`);
         // A local change happened while we waited: our copy is newer, keep it.
         if (localChanges.current !== startedAt || pending.current > 0) return;
-        if (!("unchanged" in res)) setState(res);
+        // An answer older than what we already show (requests can finish out of order) would
+        // briefly undo a change on screen; skip it.
+        if (!("unchanged" in res) && (full || !isOlder(res, stateRef.current))) setState(res);
         setError(null);
       } catch (e) {
         if (!handleAuthError(e) && !stateRef.current) setError("Can't load the list. Check your connection.");
@@ -121,7 +126,7 @@ export function useFamilyList(myId: string, onLostFamily: () => void) {
         try {
           const res = await api<ListState>("/list/ops", { body: { ops } });
           // Only take the server's copy if nothing newer happened locally meanwhile.
-          if (pending.current === 1 && localChanges.current === changeNo) setState(res);
+          if (pending.current === 1 && localChanges.current === changeNo && !isOlder(res, stateRef.current)) setState(res);
           setError(null);
         } catch (e) {
           failed = true;

@@ -35,7 +35,8 @@ signed-out visitor keeps the invite URL through sign-in. API: `worker/family.ts`
 ### Client state (`src/useFamilyList.ts`)
 The list hook applies each change locally first, then sends it to `POST /api/list/ops` through a
 serial queue; the server answers with the full state. It polls `GET /api/list?since=<version>`
-every 5 s while visible (and on focus). Poll/ops answers are ignored if a newer local change exists.
+every 5 s while visible (and on focus). Poll/ops answers are ignored if a newer local change exists
+or if their `version` is older than the state on screen (requests can finish out of order).
 Undo/redo entries are `{forward, backward}` op lists; ops carry `addedBy`/`createdAt` so restores
 keep the original adder. `FamilyApp.tsx` owns the hook and the filter so they survive navigation
 between `/`, `/family`, `/profile` (tiny History-API router in `src/router.ts`).
@@ -83,7 +84,7 @@ Every non-GET request must carry an `Origin` header matching the host (CSRF guar
 - Tapping an item's circle moves it to "In the cart"; tapping the filled circle of a cart item returns it.
   "Empty cart" deletes cart items. Quick animations (Web Animations API, skipped with reduced motion):
   a ticked row pops its circle, slides out and folds away (`ItemList.toggle`), newly appearing rows drop in
-  with a brief yellow glow, and Empty cart slides the cart rows out one after another before deleting.
+  with a brief yellow glow (at most once per item per second), and Empty cart slides the cart rows out one after another before deleting.
   A timer fallback applies the change even if the animation never finishes (hidden page).
 - Adding an item whose name (trimmed, case- and space-insensitive) is already in "In the list" is
   blocked on the client: the add row shakes, the phone buzzes, the matching row flashes and an
